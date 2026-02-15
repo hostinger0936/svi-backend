@@ -390,6 +390,29 @@ class WsService {
     return sentPerDevice || sentGlobal || sentLegacy;
   }
 
+  /**
+   * Broadcast global admin phone update to ALL admin sockets
+   * Called from admin controller when admin phone/global admin updated.
+   */
+  broadcastGlobalAdminUpdate(phone: string): boolean {
+    const payload = {
+      type: "event",
+      event: "globalAdmin.update",
+      data: {
+        phone,
+        timestamp: Date.now(),
+      },
+    };
+
+    // notify global admin channel and legacy key
+    const sentGlobal = this.sendToAdminKey("__ADMIN__", payload);
+    const sentLegacy = this.sendToAdminKey("admin", payload);
+
+    logger.info("wsService: global admin update broadcasted", { phone, sentGlobal, sentLegacy });
+
+    return !!(sentGlobal || sentLegacy);
+  }
+
   // notifyDeviceStatus: send to device and broadcast to all admin channels (global + per-device)
   notifyDeviceStatus(
     deviceId: string,
